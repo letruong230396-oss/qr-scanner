@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>Quét QR vật tư</title>
+
+  <script src="https://unpkg.com/html5-qrcode"
+          type="text/javascript"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #eef3f7;
+      color: #123;
+    }
+
+    .box {
+      width: min(94%, 520px);
+      margin: 30px auto;
+      background: white;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 5px 25px rgba(0,0,0,.12);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      color: #075f91;
+      font-size: 25px;
+    }
+
+    .note {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 18px;
+    }
+
+    #reader {
+      width: 100%;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    .result {
+      margin-top: 18px;
+      padding: 15px;
+      border-radius: 10px;
+      background: #e9f6df;
+      font-size: 18px;
+      font-weight: bold;
+      word-break: break-all;
+      display: none;
+    }
+
+    .error {
+      margin-top: 12px;
+      color: #b00020;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 15px;
+      padding: 13px;
+      border: 0;
+      border-radius: 8px;
+      background: #08658f;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="box">
+
+  <h1>QUÉT MÃ QR VẬT TƯ</h1>
+
+  <div class="note">
+    Đưa mã QR vào giữa khung hình.
+    Hệ thống sẽ tự động nhận diện.
+  </div>
+
+  <div id="reader"></div>
+
+  <div id="result" class="result"></div>
+
+  <div id="error" class="error"></div>
+
+  <button onclick="closeScanner()">
+    Đóng
+  </button>
+
+</div>
+
+<script>
+
+let scanner = null;
+let daQuet = false;
+
+/* ==========================================
+   KHI ĐỌC ĐƯỢC QR
+   ========================================== */
+
+function onScanSuccess(decodedText) {
+
+  if (daQuet) return;
+
+  daQuet = true;
+
+  const maHang = decodedText.trim();
+
+  document.getElementById("result").style.display = "block";
+  document.getElementById("result").innerText =
+    "✓ Đã nhận mã: " + maHang;
+
+  /*
+   * Dừng camera
+   */
+  if (scanner) {
+    scanner.clear().catch(function(){});
+  }
+
+  /*
+   * Nếu Web App truyền địa chỉ quay về
+   */
+  const params = new URLSearchParams(window.location.search);
+  const returnUrl = params.get("return");
+
+  if (returnUrl) {
+
+    setTimeout(function() {
+
+      const url =
+        returnUrl +
+        (returnUrl.includes("?") ? "&" : "?") +
+        "ma=" +
+        encodeURIComponent(maHang);
+
+      window.location.href = url;
+
+    }, 500);
+
+  }
+}
+
+
+/* ==========================================
+   LỖI ĐỌC QR
+   ========================================== */
+
+function onScanFailure(error) {
+  // Không cần hiện lỗi liên tục
+}
+
+
+/* ==========================================
+   KHỞI ĐỘNG CAMERA
+   ========================================== */
+
+function startScanner() {
+
+  scanner = new Html5Qrcode("reader");
+
+  const config = {
+    fps: 12,
+
+    qrbox: function(viewfinderWidth, viewfinderHeight) {
+
+      const size =
+        Math.min(viewfinderWidth, viewfinderHeight) * 0.72;
+
+      return {
+        width: size,
+        height: size
+      };
+    },
+
+    aspectRatio: 1.0
+  };
+
+  /*
+   * Ưu tiên camera sau
+   */
+  scanner.start(
+    {
+      facingMode: "environment"
+    },
+    config,
+    onScanSuccess,
+    onScanFailure
+  )
+  .catch(function(error) {
+
+    document.getElementById("error").innerText =
+      "Không mở được camera. Hãy cho phép trình duyệt sử dụng Camera.";
+
+    console.error(error);
+
+  });
+}
+
+
+/* ==========================================
+   ĐÓNG
+   ========================================== */
+
+function closeScanner() {
+
+  if (scanner) {
+
+    scanner.clear()
+      .then(function() {
+        history.back();
+      })
+      .catch(function() {
+        history.back();
+      });
+
+  } else {
+
+    history.back();
+
+  }
+}
+
+
+/* ==========================================
+   CHẠY
+   ========================================== */
+
+window.addEventListener("load", function() {
+  startScanner();
+});
+
+</script>
+
+</body>
+</html>
